@@ -1,0 +1,128 @@
+{
+  "train": {
+    "clips": 264,
+    "valid_frames": 13967,
+    "min_frames": 31,
+    "max_frames": 82,
+    "pooled_shape": [
+      264,
+      160
+    ],
+    "sequence_shape": [
+      264,
+      82,
+      80
+    ],
+    "class_counts": {
+      "had": 24,
+      "hard": 24,
+      "head": 24,
+      "heard": 24,
+      "heed": 24,
+      "hid": 24,
+      "hoard": 24,
+      "hod": 24,
+      "hood": 24,
+      "hud": 24,
+      "whod": 24
+    }
+  },
+  "validation": {
+    "clips": 66,
+    "valid_frames": 3185,
+    "min_frames": 31,
+    "max_frames": 67,
+    "pooled_shape": [
+      66,
+      160
+    ],
+    "sequence_shape": [
+      66,
+      67,
+      80
+    ],
+    "class_counts": {
+      "had": 6,
+      "hard": 6,
+      "head": 6,
+      "heard": 6,
+      "heed": 6,
+      "hid": 6,
+      "hoard": 6,
+      "hod": 6,
+      "hood": 6,
+      "hud": 6,
+      "whod": 6
+    }
+  },
+  "test": {
+    "clips": 121,
+    "valid_frames": 7378,
+    "min_frames": 29,
+    "max_frames": 93,
+    "pooled_shape": [
+      121,
+      160
+    ],
+    "sequence_shape": [
+      121,
+      93,
+      80
+    ],
+    "class_counts": {
+      "had": 11,
+      "hard": 11,
+      "head": 11,
+      "heard": 11,
+      "heed": 11,
+      "hid": 11,
+      "hoard": 11,
+      "hod": 11,
+      "hood": 11,
+      "hud": 11,
+      "whod": 11
+    }
+  },
+  "seed": 30,
+  "validation_speakers": [
+    "sp03",
+    "sp07",
+    "sp12",
+    "sp13",
+    "sp21",
+    "sp30"
+  ],
+  "train_speakers": [
+    "sp01",
+    "sp02",
+    "sp04",
+    "sp05",
+    "sp06",
+    "sp08",
+    "sp09",
+    "sp10",
+    "sp11",
+    "sp14",
+    "sp15",
+    "sp16",
+    "sp17",
+    "sp18",
+    "sp19",
+    "sp20",
+    "sp22",
+    "sp23",
+    "sp24",
+    "sp25",
+    "sp26",
+    "sp27",
+    "sp28",
+    "sp29"
+  ],
+  "dev_archive_sha256": "a0c896e3ba4c1736589a7fd10ac89698a5aa4e2512ce429738c77b8a317ed4e0",
+  "evaluation_archive_sha256": "a2172eb176f52f1dbd41796bf0dbcd150e4eaf320a78c3f403950e47ab69c341",
+  "total": 451,
+  "python": "3.12.14",
+  "numpy": "2.3.5",
+  "system": "macOS-26.6.2-arm64-arm-64bit",
+  "zero_cross_split_encoded_or_pcm_duplicates": true
+}
