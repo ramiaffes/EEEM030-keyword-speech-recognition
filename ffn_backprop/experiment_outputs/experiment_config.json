@@ -1,0 +1,65 @@
+[
+  {
+    "name": "SGD_fixed",
+    "optimizer": "sgd",
+    "lr": 0.01,
+    "weight_decay": 0.0,
+    "dropout": 0.0,
+    "specaugment": false,
+    "scheduler": false
+  },
+  {
+    "name": "SGD_scheduled",
+    "optimizer": "sgd",
+    "lr": 0.01,
+    "weight_decay": 0.0,
+    "dropout": 0.0,
+    "specaugment": false,
+    "scheduler": true
+  },
+  {
+    "name": "Adam",
+    "optimizer": "adam",
+    "lr": 0.001,
+    "weight_decay": 0.0,
+    "dropout": 0.0,
+    "specaugment": false,
+    "scheduler": false
+  },
+  {
+    "name": "Weight_decay",
+    "optimizer": "sgd",
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "dropout": 0.0,
+    "specaugment": false,
+    "scheduler": false
+  },
+  {
+    "name": "Dropout",
+    "optimizer": "sgd",
+    "lr": 0.01,
+    "weight_decay": 0.0,
+    "dropout": 0.2,
+    "specaugment": false,
+    "scheduler": false
+  },
+  {
+    "name": "SpecAugment",
+    "optimizer": "sgd",
+    "lr": 0.01,
+    "weight_decay": 0.0,
+    "dropout": 0.0,
+    "specaugment": true,
+    "scheduler": false
+  },
+  {
+    "name": "Combined",
+    "optimizer": "sgd",
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "dropout": 0.2,
+    "specaugment": true,
+    "scheduler": false
+  }
+]
