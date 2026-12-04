@@ -36,7 +36,7 @@ python ffn_forward.py
 
 The [FFN backpropagation folder](ffn_backprop/) contains the manual NumPy backward pass, a PyTorch baseline, and seven PyTorch training experiments for the same 160 → 256 → 128 → 11 network. The [backpropagation notebook](ffn_backprop/ffn_back_prop.ipynb) checks the analytical gradients against finite-difference estimates and compares the NumPy and PyTorch baselines. The [experiments notebook](ffn_backprop/Part3_Experiments.ipynb) compares fixed and scheduled SGD, Adam, weight decay, dropout, SpecAugment, and a combined configuration.
 
-Both notebooks use the prepared arrays in `data_prep/prepared` and the shared FFN implementation and seed-30 starting weights from `ffn_model/`. Open the notebooks in Google Colab and check the `ROOT` setting in the setup cell; it should point to the full coursework repository in Google Drive (the notebooks currently use `/content/drive/MyDrive/sspr_cw2`).
+Both notebooks use the prepared arrays in `data_prep/prepared` and the shared FFN implementation and seed-30 starting weights from `ffn_model/`. 
 
 The saved test results are:
 
