@@ -1,0 +1,50 @@
+[
+ {
+  "T_in": 93,
+  "subsample_layers": 0,
+  "T_prime": 93,
+  "parameters": 72843,
+  "attention_macs": 2214144,
+  "forward_ms_batch16": 11.254
+ },
+ {
+  "T_in": 93,
+  "subsample_layers": 1,
+  "T_prime": 47,
+  "parameters": 83083,
+  "attention_macs": 565504,
+  "forward_ms_batch16": 4.763
+ },
+ {
+  "T_in": 93,
+  "subsample_layers": 2,
+  "T_prime": 24,
+  "parameters": 95435,
+  "attention_macs": 147456,
+  "forward_ms_batch16": 2.14
+ },
+ {
+  "T_in": 372,
+  "subsample_layers": 0,
+  "T_prime": 372,
+  "parameters": 72843,
+  "attention_macs": 35426304,
+  "forward_ms_batch16": 198.404
+ },
+ {
+  "T_in": 372,
+  "subsample_layers": 1,
+  "T_prime": 186,
+  "parameters": 83083,
+  "attention_macs": 8856576,
+  "forward_ms_batch16": 42.688
+ },
+ {
+  "T_in": 372,
+  "subsample_layers": 2,
+  "T_prime": 93,
+  "parameters": 95435,
+  "attention_macs": 2214144,
+  "forward_ms_batch16": 13.54
+ }
+]

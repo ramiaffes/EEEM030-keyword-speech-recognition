@@ -1,0 +1,72 @@
+{
+ "config": {
+  "data": "data_prep/prepared",
+  "out": "runs/cmvn",
+  "seeds": [
+   30,
+   31,
+   32
+  ],
+  "epochs": 150,
+  "patience": 30,
+  "batch": 16,
+  "lr": 0.001,
+  "warmup": 5,
+  "weight_decay": 0.01,
+  "label_smoothing": 0.0,
+  "d_model": 64,
+  "heads": 4,
+  "d_ff": 128,
+  "layers": 2,
+  "dropout": 0.1,
+  "subsample": 2,
+  "specaugment": true,
+  "utt_norm": true
+ },
+ "environment": {
+  "python": "3.13.18",
+  "torch": "2.15.0+cu132",
+  "numpy": "2.5.3",
+  "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39"
+ },
+ "parameters": 95435,
+ "val_acc_mean": 0.6010101040204366,
+ "val_acc_std": 0.05713994361696742,
+ "test_acc_mean": 0.3443526228268941,
+ "test_acc_std": 0.021691476658352263,
+ "runs": [
+  {
+   "seed": 30,
+   "parameters": 95435,
+   "epochs_run": 59,
+   "best_epoch": 29,
+   "train_time_s": 13.84,
+   "val_loss": 1.1883804725878166,
+   "val_acc": 0.560606062412262,
+   "test_loss": 1.900767870185789,
+   "test_acc": 0.3140496015548706
+  },
+  {
+   "seed": 31,
+   "parameters": 95435,
+   "epochs_run": 76,
+   "best_epoch": 46,
+   "train_time_s": 16.39,
+   "val_loss": 1.089662183414806,
+   "val_acc": 0.6818181872367859,
+   "test_loss": 2.3815147462955193,
+   "test_acc": 0.3636363744735718
+  },
+  {
+   "seed": 32,
+   "parameters": 95435,
+   "epochs_run": 65,
+   "best_epoch": 35,
+   "train_time_s": 12.78,
+   "val_loss": 1.1428770693865689,
+   "val_acc": 0.560606062412262,
+   "test_loss": 2.279017803097559,
+   "test_acc": 0.35537189245224
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "utt_norm": "none",
+ "parameters": 75531,
+ "val_acc_mean": 0.6767676870028178,
+ "val_acc_std": 0.007142485927646176,
+ "test_acc_mean": 0.3774104714393616,
+ "test_acc_std": 0.06892560160046719,
+ "runs": [
+  {
+   "seed": 30,
+   "val_acc": 0.6666666865348816,
+   "test_acc": 0.28099173307418823,
+   "train_time_s": 0.85,
+   "parameters": 75531
+  },
+  {
+   "seed": 31,
+   "val_acc": 0.6818181872367859,
+   "test_acc": 0.43801653385162354,
+   "train_time_s": 1.24,
+   "parameters": 75531
+  },
+  {
+   "seed": 32,
+   "val_acc": 0.6818181872367859,
+   "test_acc": 0.41322314739227295,
+   "train_time_s": 1.75,
+   "parameters": 75531
+  }
+ ]
+}
