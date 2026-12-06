@@ -82,6 +82,19 @@ def spec_augment(x, lengths, gen, max_t=10, max_f=8):
     return x
 
 
+def vtlp(x, gen, max_warp=0.1):
+    """Vocal tract length perturbation (Jaitly & Hinton, 2013) on the mel axis."""
+    B, _, F = x.shape
+    a = 1 - max_warp + 2 * max_warp * torch.rand(B, generator=gen)
+    src = (torch.arange(F, dtype=x.dtype)[None, :] / a[:, None]).clamp(0, F - 1)
+    lo = src.floor().long()
+    hi = (lo + 1).clamp(max=F - 1)
+    w = (src - lo).unsqueeze(1)
+    lo = lo.unsqueeze(1).expand(-1, x.shape[1], -1)
+    hi = hi.unsqueeze(1).expand(-1, x.shape[1], -1)
+    return torch.gather(x, 2, lo) * (1 - w) + torch.gather(x, 2, hi) * w
+
+
 def trim(x, lengths):
     # Slice off trailing frames that are padding for every clip in the batch
     return x[:, : int(lengths.max())]
@@ -104,6 +117,7 @@ def train_one(args, seed, data, out: Path, data_raw=None, stats=None):
     torch.manual_seed(seed)
     np.random.seed(seed)
     gen = torch.Generator().manual_seed(seed)
+    mix_rng = np.random.default_rng(seed)
     (Xtr, Ltr, ytr), (Xva, Lva, yva), (Xte, Lte, yte) = data
 
     model = SpeechTransformer(d_model=args.d_model, n_heads=args.heads, d_ff=args.d_ff,
@@ -137,10 +151,21 @@ def train_one(args, seed, data, out: Path, data_raw=None, stats=None):
                 if args.utt_norm != 'none':
                     xb = utterance_norm(xb, lb, args.utt_norm)
 
+            if args.vtlp > 0:
+                xb = vtlp(xb, gen, args.vtlp)
+
             if args.specaugment:
                 xb = spec_augment(xb, lb, gen)
 
-            loss = loss_fn(model(xb, lb), yb)
+            if args.mixup > 0:
+                lam = float(mix_rng.beta(args.mixup, args.mixup))
+                perm = torch.randperm(len(yb), generator=gen)
+                xb = lam * xb + (1 - lam) * xb[perm]
+                logits = model(xb, torch.maximum(lb, lb[perm]))
+                loss = lam * loss_fn(logits, yb) + (1 - lam) * loss_fn(logits, yb[perm])
+            else:
+                loss = loss_fn(model(xb, lb), yb)
+
             opt.zero_grad()
             loss.backward()
             nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -238,6 +263,8 @@ def main():
     p.add_argument('--dropout', type=float, default=0.1)
     p.add_argument('--subsample', type=int, default=2, help='number of stride-2 conv layers (0, 1, 2)')
     p.add_argument('--no-specaugment', dest='specaugment', action='store_false')
+    p.add_argument('--vtlp', type=float, default=0.0, help='max mel-axis warp factor for VTLP (0 = off)')
+    p.add_argument('--mixup', type=float, default=0.0, help='Beta(a, a) parameter for mixup (0 = off)')
     p.add_argument('--top-db', type=float, default=0, help='dynamic-range floor below each clip peak; 0 = off')
     p.add_argument('--floor-aug', action='store_true', help='random 40-80 dB floor on training clips')
     p.add_argument('--utt-norm', choices=['none', 'level', 'cmvn'], default='level',
@@ -269,7 +296,8 @@ def main():
     summary = dict(
         config={k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
         environment=dict(python=platform.python_version(), torch=torch.__version__,
-                         numpy=np.__version__, platform=platform.platform()),
+                         numpy=np.__version__, threads=torch.get_num_threads(),
+                         platform=platform.platform()),
         parameters=results[0]['parameters'],
         val_acc_mean=float(np.mean([r['val_acc'] for r in results])),
         val_acc_std=float(np.std([r['val_acc'] for r in results])),
