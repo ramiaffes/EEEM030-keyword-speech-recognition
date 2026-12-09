@@ -57,3 +57,31 @@ The validation curves for all seven experiments are shown below. The [detailed b
 
 ![Validation loss and accuracy across the seven experiments](ffn_backprop/experiment_outputs/validation_curves_all_experiments.png)
 
+
+
+## Attention mechanism
+
+The [attention folder](section4_attention/) contains from-scratch NumPy and PyTorch implementations of scaled dot-product attention and multi-head self-attention (`attention.py`), a worked 4-8 frame numerical check (`worked_example.py`), a $\sqrt{d_k}$ scaling experiment (`sqrt_dk_experiment.py`), and attention visualisations on the prepared `hVd` log-mel sequences (`attention_visualisation.py`). See the [attention README](section4_attention/README.md) for full details and outputs.
+
+```sh
+cd section4_attention
+pip install -r requirements.txt
+python worked_example.py
+python sqrt_dk_experiment.py
+python attention_visualisation.py
+```
+
+The attention probe uses the speaker-independent splits in `data_prep/prepared` (264 train / 66 validation / 121 test) and saves all figures and `metrics.json` to `section4_attention/outputs/`.
+
+
+## Transformer encoder
+
+The [Transformer folder](transformer/) contains the `SpeechTransformer` encoder (`model.py`), training and ablation pipeline (`train.py`), matched `TorchFFN` baseline (`compare_mlp.py`), sequence-length benchmark (`bench_seqlen.py`), 3-seed ensemble (`ensemble.py`), and embedding visualisations (`visualise_embeddings.py`), all driven from [Task5_Transformer.ipynb](transformer/Task5_Transformer.ipynb). It integrates `data_prep/prepared/`, `ffn_model/ffn.py`, and `section4_attention/attention.py` via `CustomMHA`.
+
+```sh
+cd transformer
+python train.py --seeds 30 31 32 --out runs/main
+python train.py --seeds 30 31 32 33 34 35 36 37 38 39 --out runs10/base
+```
+
+Stage 1 3-seed architecture/normalisation ablations are saved in `transformer/runs/` and Stage 2 10-seed (seeds 30-39) VTLP and Mixup ablations are saved in `transformer/runs10/`. See the [Transformer README](transformer/README.md) for the full configuration, commands, and results.
