@@ -1,7 +1,7 @@
 {
  "config": {
-  "data": "data_prep/prepared",
-  "out": "runs/level",
+  "data": "/content/drive/MyDrive/EEEM030_Task5_Transformer/data",
+  "out": "runs/main",
   "seeds": [
    30,
    31,
@@ -21,52 +21,57 @@
   "dropout": 0.1,
   "subsample": 2,
   "specaugment": true,
+  "vtlp": 0.0,
+  "mixup": 0.0,
+  "top_db": 0,
+  "floor_aug": false,
   "utt_norm": "level"
  },
  "environment": {
   "python": "3.13.18",
-  "torch": "2.15.0+cu132",
-  "numpy": "2.5.3",
-  "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39"
+  "torch": "2.14.1+cpu",
+  "numpy": "2.4.6",
+  "threads": 1,
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39"
  },
  "parameters": 95435,
- "val_acc_mean": 0.7727272510528564,
- "val_acc_std": 0.0,
- "test_acc_mean": 0.5151515106360117,
- "test_acc_std": 0.03328662729940411,
+ "val_acc_mean": 0.7323232293128967,
+ "val_acc_std": 0.05846384078907052,
+ "test_acc_mean": 0.4876033067703247,
+ "test_acc_std": 0.055233988597487765,
  "runs": [
   {
    "seed": 30,
    "parameters": 95435,
-   "epochs_run": 122,
-   "best_epoch": 92,
-   "train_time_s": 25.65,
-   "val_loss": 0.7415738918564536,
-   "val_acc": 0.7727272510528564,
-   "test_loss": 2.2535941384055396,
-   "test_acc": 0.4876033067703247
+   "epochs_run": 57,
+   "best_epoch": 27,
+   "train_time_s": 28.03,
+   "val_loss": 0.9770881750366904,
+   "val_acc": 0.6515151262283325,
+   "test_loss": 1.8682471030999805,
+   "test_acc": 0.41322314739227295
   },
   {
    "seed": 31,
    "parameters": 95435,
-   "epochs_run": 84,
-   "best_epoch": 54,
-   "train_time_s": 18.03,
-   "val_loss": 0.6632442158279996,
-   "val_acc": 0.7727272510528564,
-   "test_loss": 2.0352642595275374,
-   "test_acc": 0.4958677589893341
+   "epochs_run": 76,
+   "best_epoch": 46,
+   "train_time_s": 36.48,
+   "val_loss": 0.7309395255464496,
+   "val_acc": 0.7878788113594055,
+   "test_loss": 1.911110744003422,
+   "test_acc": 0.5041322112083435
   },
   {
    "seed": 32,
    "parameters": 95435,
-   "epochs_run": 115,
-   "best_epoch": 85,
-   "train_time_s": 23.54,
-   "val_loss": 0.8106843540162751,
-   "val_acc": 0.7727272510528564,
-   "test_loss": 1.9910787156790741,
-   "test_acc": 0.5619834661483765
+   "epochs_run": 79,
+   "best_epoch": 49,
+   "train_time_s": 40.25,
+   "val_loss": 0.7771181540958809,
+   "val_acc": 0.7575757503509521,
+   "test_loss": 1.5198752663352273,
+   "test_acc": 0.5454545617103577
   }
  ]
 }

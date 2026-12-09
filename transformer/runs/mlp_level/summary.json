@@ -10,21 +10,21 @@
    "seed": 30,
    "val_acc": 0.6666666865348816,
    "test_acc": 0.4710743725299835,
-   "train_time_s": 1.34,
+   "train_time_s": 1.72,
    "parameters": 75531
   },
   {
    "seed": 31,
    "val_acc": 0.6666666865348816,
    "test_acc": 0.38842976093292236,
-   "train_time_s": 1.2,
+   "train_time_s": 1.47,
    "parameters": 75531
   },
   {
    "seed": 32,
    "val_acc": 0.6363636255264282,
    "test_acc": 0.4710743725299835,
-   "train_time_s": 1.09,
+   "train_time_s": 1.42,
    "parameters": 75531
   }
  ]

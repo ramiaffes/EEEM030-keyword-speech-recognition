@@ -1,34 +1,67 @@
 """
-Takes padded log-mel spectrograms (B, T, 80), downsamples in time using Conv1d layers,
-adds sinusoidal positional encoding, passes through post-LN Transformer encoder blocks,
-and mean-pools over valid frames to predict one of 11 word classes.
+Speech Transformer encoder for 11-class isolated-word classification from 80-band
+log-mel spectrograms.
 
-TorchMHA wraps PyTorch's built-in attention as a placeholder.
+Architecture: Conv1d temporal subsampling, sinusoidal positional encoding,
+post-LN Transformer encoder blocks, and masked mean pooling over valid frames.
+By default, attention blocks use CustomMHA (wrapping MultiHeadSelfAttention from
+section4_attention/attention.py); TorchMHA is retained for numerical verification.
 """
 from __future__ import annotations
 
 import math
+import os
+import sys
+from pathlib import Path
 
 import torch
 from torch import nn
 
+_HERE = Path(__file__).resolve().parent
+for _cand in (
+    os.environ.get('EEEM030_ATTN'),
+    str(_HERE.parent / 'section4_attention'),
+    str(_HERE),
+):
+    if _cand and (Path(_cand) / 'attention.py').exists():
+        if _cand not in sys.path:
+            sys.path.insert(0, _cand)
+        break
+
+from attention import MultiHeadSelfAttention as _Part4MHSA  # noqa: E402
+
+
+class CustomMHA(nn.Module):
+    """Adapter around section4_attention.attention.MultiHeadSelfAttention.
+
+    Maps key_padding_mask (True indicates padded positions) to key_mask
+    (True indicates valid positions) expected by the underlying implementation.
+    """
+
+    def __init__(self, d_model: int, n_heads: int, dropout: float = 0.0):
+        super().__init__()
+        self.mha = _Part4MHSA(d_model, n_heads, attn_dropout=dropout)
+
+    def forward(self, x, key_padding_mask=None):
+        key_mask = None if key_padding_mask is None else ~key_padding_mask
+        return self.mha(x, key_mask=key_mask)
+
 
 class TorchMHA(nn.Module):
-    """Wrapper around nn.MultiheadAttention matching our group's attention interface."""
+    """Reference wrapper around nn.MultiheadAttention for equivalence verification."""
 
     def __init__(self, d_model: int, n_heads: int, dropout: float = 0.0):
         super().__init__()
         self.mha = nn.MultiheadAttention(d_model, n_heads, dropout=dropout, batch_first=True)
 
     def forward(self, x, key_padding_mask=None):
-        # Return per-head weights so we can inspect/plot attention maps later
         out, weights = self.mha(x, x, x, key_padding_mask=key_padding_mask,
                                 need_weights=True, average_attn_weights=False)
         return out, weights
 
 
 class SinusoidalPositionalEncoding(nn.Module):
-    """Fixed sin/cos positional encoding (handles longer test clips than training clips)."""
+    """Fixed sinusoidal positional encoding supporting variable sequence lengths."""
 
     def __init__(self, d_model: int, max_len: int = 1000):
         super().__init__()
@@ -37,7 +70,6 @@ class SinusoidalPositionalEncoding(nn.Module):
         pe = torch.zeros(max_len, d_model)
         pe[:, 0::2] = torch.sin(t * inv_freq)
         pe[:, 1::2] = torch.cos(t * inv_freq)
-        # Register as buffer so it moves to the right device but isn't trained
         self.register_buffer('pe', pe)
 
     def forward(self, x):
@@ -45,7 +77,7 @@ class SinusoidalPositionalEncoding(nn.Module):
 
 
 class ConvSubsampling(nn.Module):
-    """Downsamples the time axis with stride-2 Conv1d layers (or just projects if n_layers=0)."""
+    """Temporal downsampling via stride-2 Conv1d layers, or linear projection if n_layers == 0."""
 
     def __init__(self, n_mels: int, d_model: int, n_layers: int = 2):
         super().__init__()
@@ -60,7 +92,6 @@ class ConvSubsampling(nn.Module):
             self.conv = nn.Sequential(*layers)
 
     def out_lengths(self, lengths):
-        # Track the new valid frame counts after each stride-2 conv
         for _ in range(self.n_layers):
             lengths = torch.div(lengths - 1, 2, rounding_mode='floor') + 1
         return lengths
@@ -68,15 +99,14 @@ class ConvSubsampling(nn.Module):
     def forward(self, x, lengths):
         if self.n_layers == 0:
             return self.proj(x), lengths
-        # Conv1d expects (B, C, T), so swap the last two dims before and after
         y = self.conv(x.transpose(1, 2)).transpose(1, 2)
         return y, self.out_lengths(lengths)
 
 
 class EncoderBlock(nn.Module):
-    """Standard post-LN Transformer encoder block (self-attention + FFN with residuals)."""
+    """Post-LN Transformer encoder block (multi-head self-attention and FFN with residual connections)."""
 
-    def __init__(self, d_model: int, n_heads: int, d_ff: int, dropout: float, attn_cls=TorchMHA):
+    def __init__(self, d_model: int, n_heads: int, d_ff: int, dropout: float, attn_cls=CustomMHA):
         super().__init__()
         self.attn = attn_cls(d_model, n_heads, dropout)
         self.ffn = nn.Sequential(nn.Linear(d_model, d_ff), nn.ReLU(), nn.Dropout(dropout),
@@ -93,8 +123,10 @@ class EncoderBlock(nn.Module):
 
 
 class SpeechTransformer(nn.Module):
+    """Transformer encoder classifier for variable-length log-mel sequences."""
+
     def __init__(self, n_mels=80, n_classes=11, d_model=64, n_heads=4, d_ff=128, n_layers=2,
-                 dropout=0.1, subsample_layers=2, attn_cls=TorchMHA):
+                 dropout=0.1, subsample_layers=2, attn_cls=CustomMHA):
         super().__init__()
         self.front = ConvSubsampling(n_mels, d_model, subsample_layers)
         self.pos = SinusoidalPositionalEncoding(d_model)
@@ -104,10 +136,7 @@ class SpeechTransformer(nn.Module):
         self.head = nn.Linear(d_model, n_classes)
 
     def forward(self, x, lengths, return_attention=False):
-        # x: padded log-mel features (B, T, 80); lengths: valid frame count per clip
         h, lengths = self.front(x, lengths)
-
-        # Build padding mask after subsampling (True = padded frame to ignore)
         t = torch.arange(h.shape[1], device=h.device)
         pad_mask = t[None, :] >= lengths[:, None]
 
@@ -117,12 +146,11 @@ class SpeechTransformer(nn.Module):
             h, w = block(h, pad_mask)
             attn.append(w)
 
-        # Average over valid frames only so padding doesn't skew the clip representation
         keep = (~pad_mask).unsqueeze(-1).float()
         pooled = (h * keep).sum(1) / keep.sum(1).clamp(min=1.0)
-
         logits = self.head(pooled)
         return (logits, attn, lengths) if return_attention else logits
 
     def n_parameters(self):
         return sum(p.numel() for p in self.parameters() if p.requires_grad)
+

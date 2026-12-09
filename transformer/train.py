@@ -37,7 +37,7 @@ def load_split(data_dir: Path, name: str):
 
 def range_floor(X, lengths, stats, top_db):
     """Clip each clip to at most `top_db` dB below its peak (similar to librosa's top_db).
-    Helps remove the -100 dB digital-silence floor in dev clips that isn't present in noisier test clips.
+    Mitigates the -100 dB digital-silence floor in development clips that is absent from noisier evaluation clips.
     """
     mean, std = stats
     X = X.clone()
@@ -189,14 +189,14 @@ def train_one(args, seed, data, out: Path, data_raw=None, stats=None):
     train_time = time.perf_counter() - t0
 
     # Reload best weights and run final evaluation on test set
-    model.load_state_dict(torch.load(out / 'best.pt'))
+    model.load_state_dict(torch.load(out / 'best.pt', map_location='cpu', weights_only=True))
     va_loss, va_acc, _ = evaluate(model, Xva, Lva, yva)
     te_loss, te_acc, te_pred = evaluate(model, Xte, Lte, yte)
     cm = np.zeros((11, 11), dtype=int)
     for t, p in zip(yte.tolist(), te_pred.tolist()):
         cm[t, p] += 1
 
-    # Save attention maps on 11 validation clips for Task 4 plots
+    # Save attention maps on 11 validation clips for Section 11 visualisation
     model.eval()
     with torch.no_grad():
         idx = torch.arange(0, len(yva), 6)[:11]

@@ -1,6 +1,6 @@
 {
  "config": {
-  "data": "data_prep/prepared",
+  "data": "/content/drive/MyDrive/EEEM030_Task5_Transformer/data",
   "out": "runs/sub1",
   "seeds": [
    30,
@@ -21,52 +21,57 @@
   "dropout": 0.1,
   "subsample": 1,
   "specaugment": true,
+  "vtlp": 0.0,
+  "mixup": 0.0,
+  "top_db": 0,
+  "floor_aug": false,
   "utt_norm": "level"
  },
  "environment": {
   "python": "3.13.18",
-  "torch": "2.15.0+cu132",
-  "numpy": "2.5.3",
-  "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39"
+  "torch": "2.14.1+cpu",
+  "numpy": "2.4.6",
+  "threads": 1,
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39"
  },
  "parameters": 83083,
  "val_acc_mean": 0.7727272510528564,
  "val_acc_std": 0.0,
- "test_acc_mean": 0.4986225962638855,
- "test_acc_std": 0.07215317851849626,
+ "test_acc_mean": 0.47382919987042743,
+ "test_acc_std": 0.03716457978180709,
  "runs": [
   {
    "seed": 30,
    "parameters": 83083,
-   "epochs_run": 79,
-   "best_epoch": 49,
-   "train_time_s": 23.94,
-   "val_loss": 0.775263370889606,
+   "epochs_run": 97,
+   "best_epoch": 67,
+   "train_time_s": 73.58,
+   "val_loss": 0.6824182750600757,
    "val_acc": 0.7727272510528564,
-   "test_loss": 2.4230426756803656,
-   "test_acc": 0.42148759961128235
+   "test_loss": 2.391997534381457,
+   "test_acc": 0.42975205183029175
   },
   {
    "seed": 31,
    "parameters": 83083,
-   "epochs_run": 83,
-   "best_epoch": 53,
-   "train_time_s": 25.28,
-   "val_loss": 0.7755964452570135,
+   "epochs_run": 96,
+   "best_epoch": 66,
+   "train_time_s": 73.91,
+   "val_loss": 0.7286960898023663,
    "val_acc": 0.7727272510528564,
-   "test_loss": 2.047011068044615,
-   "test_acc": 0.4793388545513153
+   "test_loss": 1.994073536770403,
+   "test_acc": 0.5206611752510071
   },
   {
    "seed": 32,
    "parameters": 83083,
-   "epochs_run": 80,
-   "best_epoch": 50,
-   "train_time_s": 22.16,
-   "val_loss": 0.7818291060852282,
+   "epochs_run": 93,
+   "best_epoch": 63,
+   "train_time_s": 71.47,
+   "val_loss": 0.6844826232303273,
    "val_acc": 0.7727272510528564,
-   "test_loss": 1.4020579314428914,
-   "test_acc": 0.5950413346290588
+   "test_loss": 2.2563545920632104,
+   "test_acc": 0.4710743725299835
   }
  ]
 }

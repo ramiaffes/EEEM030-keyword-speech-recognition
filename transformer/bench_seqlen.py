@@ -1,6 +1,6 @@
 """
 Self-attention forms a T' x T' score matrix per head and layer, so its cost grows with T'^2:
-    QK^T and (weights)V together take about 2 * 2 * T'^2 * d multiply-adds per layer and utterance.
+    QK^T and (weights)V together take about 2 * T'^2 * d multiply-adds per layer and utterance.
 Each stride-2 conv layer halves T', so the attention cost drops about 4x per layer.
 
     python bench_seqlen.py           # writes runs/bench_seqlen.json and runs/bench_seqlen.png
@@ -70,3 +70,4 @@ def main(T=93, B=16, d=64, layers=2):
 
 if __name__ == '__main__':
     main()
+

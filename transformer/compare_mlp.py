@@ -1,7 +1,7 @@
 """
 Baseline MLP comparison using the same seeds, optimiser, LR schedule, and early stopping as train.py.
-Recomputes the 160-D pooled features (80 band means + 80 band maxes) from the sequences so we can
-apply the same per-utterance normalisation and compare fairly against the Transformer.
+Recomputes the 160-D pooled features (80 band means + 80 band maxes) from the sequences to apply
+identical per-utterance normalisation for a controlled comparison against the Transformer.
 
 Usage:
     python compare_mlp.py   # saves results to runs/mlp_none and runs/mlp_level
@@ -19,7 +19,7 @@ import torch
 from torch import nn
 
 HERE = Path(__file__).resolve().parent
-# Pull in Task 2's TorchFFN from EEEM030_FFN (or fall back to the sibling folder)
+# Import Part 3's TorchFFN from EEEM030_FFN (or fall back to the sibling folder)
 sys.path.insert(0, os.environ.get('EEEM030_FFN', str(HERE.parent / 'ffn_model')))
 from ffn import TorchFFN  # noqa: E402
 from train import DATA, load_split, utterance_norm  # noqa: E402

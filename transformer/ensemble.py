@@ -1,5 +1,5 @@
 """
-Combines the best checkpoints from all seeds in a run folder by combining their
+Ensembles the best checkpoints across all seeds in a run folder by averaging their
 softmax probabilities (uses the default SpeechTransformer settings and level norm).
 
 Usage:
@@ -23,18 +23,20 @@ data = [load_split(DATA, s) for s in ('validation', 'test')]
 data = [(utterance_norm(X, L, 'level'), L, y) for X, L, y in data]
 
 ckpts = sorted(run.glob('seed*/best.pt'))
+assert ckpts, f'No seed*/best.pt checkpoints found in {run}; run train.py first.'
 result = {'seeds': [c.parent.name for c in ckpts]}
 
 for name, (X, L, y) in zip(('val', 'test'), data):
     p = 0
     for c in ckpts:
         m = SpeechTransformer()
-        m.load_state_dict(torch.load(c))
+        m.load_state_dict(torch.load(c, map_location='cpu', weights_only=True))
         m.eval()
         with torch.no_grad():
             # Summing softmax probabilities gives the same argmax as averaging
             p = p + torch.softmax(m(trim(X, L), L), 1)
     result[f'{name}_acc'] = (p.argmax(1) == y).float().mean().item()
 
-json.dump(result, open(run / 'ensemble.json', 'w'), indent=1)
+with open(run / 'ensemble.json', 'w') as f:
+    json.dump(result, f, indent=1)
 print(f"{len(ckpts)}-model ensemble: val {result['val_acc']:.3f}  test {result['test_acc']:.3f}")
