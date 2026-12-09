@@ -1,4 +1,4 @@
-r"""
+"""
 attention_visualisation.py
 Part 4.3: apply self-attention to sequences of log-mel frames and visualise
 the attention weights for a few utterances.
@@ -22,6 +22,7 @@ Optional ablation (--ablation): the same probe with (i) no attention at all
 self-attention + attention pooling, each over several seeds.
 
 Usage
+  python attention_visualisation.py --prepared-dir ../data_prep/prepared --ablation
   python attention_visualisation.py --data-dir PATH_TO_DEV_DATA --speaker-regex "spk(\d+)"
   python attention_visualisation.py --synthetic           # stand-in data, pipeline test only
 Outputs go to outputs/ (figures, metrics.json, run log).
@@ -100,6 +101,61 @@ def standardise(feats, mean, std):
     return [((f - mean) / std).astype(np.float32) for f in feats]
 
 
+def load_prepared_dataset(prepared_dir: Path):
+    """Load Part 2's speaker-independent prepared splits (data_prep/prepared/).
+
+    Returns raw log-mel dB sequences (reconstructed from training stats for
+    spectrogram/energy visualisation), already-standardised feature sequences,
+    integer labels, and (train_idx, val_idx, test_idx).
+    """
+    with np.load(prepared_dir / "normalisation.npz", allow_pickle=False) as norm:
+        mean = norm["mean"].astype(np.float32)
+        std = norm["std"].astype(np.float32)
+
+    labels_path = prepared_dir / "labels.json"
+    if labels_path.exists():
+        labels_json = json.loads(labels_path.read_text(encoding="utf-8"))
+        expected = [w.replace("'", "").lower() for w in WORDS]
+        actual = [w.replace("'", "").lower() for w in labels_json]
+        assert actual == expected, f"Label order mismatch: {labels_json} vs {WORDS}"
+
+    raw, std_feats, all_labels, splits = [], [], [], []
+    offset = 0
+    for name in ("train", "validation", "test"):
+        with np.load(prepared_dir / f"{name}.npz", allow_pickle=False) as d:
+            seqs = d["sequences"]
+            lens = d["lengths"]
+            ys = d["labels"]
+            for i in range(len(ys)):
+                n = int(lens[i])
+                x_std = seqs[i, :n].astype(np.float32).copy()
+                x_db = (x_std * std + mean).astype(np.float32)
+                std_feats.append(x_std)
+                raw.append(x_db)
+            all_labels.append(ys.astype(np.int64))
+            splits.append(np.arange(offset, offset + len(ys), dtype=np.int64))
+            offset += len(ys)
+
+    return raw, std_feats, np.concatenate(all_labels), tuple(splits)
+
+
+def _frame_energy_db(spec, is_db: bool):
+    """Total energy per frame in dB (exact log-sum-exp for dB mel spectrograms)."""
+    if not is_db:
+        return frame_energy_db(spec)
+    scale = np.log(10.0) / 10.0
+    x = spec.astype(np.float64) * scale
+    m = x.max(axis=1, keepdims=True)
+    return ((m[:, 0] + np.log(np.exp(x - m).sum(axis=1))) / scale).astype(np.float32)
+
+
+def _speech_region(spec, drop_db: float, is_db: bool):
+    if not is_db:
+        return speech_region(spec, drop_db)
+    e = _frame_energy_db(spec, is_db=True)
+    return e >= (e.max() - drop_db)
+
+
 def batches(feats, labels, idx, batch_size, shuffle, rng):
     idx = np.array(idx)
     if shuffle:
@@ -136,6 +192,7 @@ def train(variant, seed, feats, labels, split, args, log):
     rng = np.random.default_rng(seed)
     hist = {k: [] for k in ("train_loss", "train_acc", "val_loss", "val_acc")}
     best, best_state, bad = (-1.0, np.inf), None, 0
+    best_epoch = 1
     t0 = time.time()
     for ep in range(args.epochs):
         model.train()
@@ -212,8 +269,9 @@ def fig_parameter_free(raw, std_feats, idx_show, path, data_note, tau=0.1):
     axes[2, 0].set_title(f"cosine similarity / {tau} (frames L2-normalised)", loc="left")
     fig.colorbar(im, ax=axes[1:, :].ravel().tolist(), fraction=0.02, pad=0.01, shrink=0.6,
                  label="attention weight")
-    fig.suptitle("Parameter-free self-attention on standardised log-mel frames "
-                 f"($d_k$ = 80). {data_note}", x=0.01, ha="left", fontsize=9.5)
+    suffix = f" {data_note}" if data_note else ""
+    fig.suptitle(f"Parameter-free self-attention on standardised log-mel frames ($d_k$ = 80).{suffix}",
+                 x=0.01, ha="left", fontsize=9.5)
     fig.savefig(path)
     plt.close(fig)
 
@@ -249,7 +307,7 @@ def fig_examples(model, raw, std_feats, idx_show, path, title, preds=None):
                 axes[r, c].set_ylabel("")
     fig.colorbar(im, ax=axes[2, :].tolist(), fraction=0.02, pad=0.01,
                  label="self-attention weight\n(mean over heads)")
-    fig.suptitle(title, x=0.01, ha="left", fontsize=9.5)
+    fig.suptitle(title.strip(), x=0.01, ha="left", fontsize=9.5)
     fig.savefig(path)
     plt.close(fig)
 
@@ -266,13 +324,14 @@ def fig_heads(model, raw, std_feats, i, path, data_note):
         if k:
             axes[k + 1].set_ylabel("")
     fig.colorbar(im, ax=axes[1:].tolist(), fraction=0.02, pad=0.01, label="weight")
-    fig.suptitle(f"Per-head self-attention of the trained probe. {data_note}",
+    suffix = f" {data_note}" if data_note else ""
+    fig.suptitle(f"Per-head self-attention of the trained probe.{suffix}",
                  x=0.01, ha="left", fontsize=9.5)
     fig.savefig(path)
     plt.close(fig)
 
 
-def class_profiles(model, raw, std_feats, idx, n_bins=40):
+def class_profiles(model, raw, std_feats, idx, is_db=False, n_bins=40):
     """Per word: mean energy and pooling weight across normalised speech time.
     Pooling weight is expressed relative to uniform attention over the speech
     region (1.0 = average frame). Also returns attention-mass statistics."""
@@ -281,17 +340,17 @@ def class_profiles(model, raw, std_feats, idx, n_bins=40):
     stats = {k: [] for k in ("mass_speech", "share_speech", "mass_peak", "share_peak")}
     for i in idx:
         _, _, pool = attention_of(model, std_feats[i])
-        sp = speech_region(raw[i], 30.0)                      # within 30 dB of the peak
-        pk = speech_region(raw[i], 10.0)                      # within 10 dB: vowel nucleus proxy
+        sp = _speech_region(raw[i], 30.0, is_db)              # within 30 dB of the peak
+        pk = _speech_region(raw[i], 10.0, is_db)              # within 10 dB: vowel nucleus proxy
         stats["mass_speech"].append(pool[sp].sum()); stats["share_speech"].append(sp.mean())
         stats["mass_peak"].append(pool[pk].sum()); stats["share_peak"].append(pk.mean())
         s0, s1 = np.where(sp)[0][[0, -1]]
         seg = np.arange(s0, s1 + 1)
         u = (seg - s0) / max(s1 - s0, 1)
-        e = frame_energy_db(raw[i])[seg]
+        e = _frame_energy_db(raw[i], is_db)[seg]
         c = LABELS[i]
         E[c] += np.interp(grid, u, e - e.max())
-        W[c] += np.interp(grid, u, pool[seg] / pool[seg].sum() * len(seg))
+        W[c] += np.interp(grid, u, pool[seg] / max(pool[seg].sum(), 1e-12) * len(seg))
         cnt[c] += 1
     cnt = np.maximum(cnt, 1)[:, None]
     return E / cnt, W / cnt, {k: float(np.mean(v)) for k, v in stats.items()}
@@ -309,8 +368,9 @@ def fig_class_profiles(E, W, path, data_note):
         ax.set_xlabel("normalised time within the speech region")
     fig.colorbar(im0, ax=axes[0], fraction=0.046, pad=0.02)
     fig.colorbar(im1, ax=axes[1], fraction=0.046, pad=0.02)
-    fig.suptitle(f"Where the trained probe attends, averaged per word over test utterances. "
-                 f"{data_note}", x=0.01, ha="left", fontsize=9.5)
+    suffix = f" {data_note}" if data_note else ""
+    fig.suptitle(f"Where the trained probe attends, averaged per word over test utterances.{suffix}",
+                 x=0.01, ha="left", fontsize=9.5)
     fig.tight_layout()
     fig.savefig(path)
     plt.close(fig)
@@ -324,7 +384,8 @@ def fig_curves(hist, path, data_note):
         ax.plot(ep, hist[f"val_{key}"], color=SERIES[1], label="validation")
         ax.set_xlabel("epoch"); ax.set_title(lab, loc="left"); ax.grid(True, axis="y")
     axes[1].legend(loc="lower right")
-    fig.suptitle(f"Training curves, attention probe (sa_attnpool). {data_note}",
+    suffix = f" {data_note}" if data_note else ""
+    fig.suptitle(f"Training curves, attention probe (sa_attnpool).{suffix}",
                  x=0.01, ha="left", fontsize=9.5)
     fig.tight_layout()
     fig.savefig(path)
@@ -344,7 +405,8 @@ def fig_confusion(y, p, path, data_note):
                         color="white" if C[a, b] > C.max() * 0.55 else TEXT)
     ax.set_xticks(range(11), WORDS, rotation=60); ax.set_yticks(range(11), WORDS)
     ax.set_xlabel("predicted"); ax.set_ylabel("true")
-    ax.set_title(f"Test confusion matrix. {data_note}", loc="left", fontsize=9)
+    suffix = f" {data_note}" if data_note else ""
+    ax.set_title(f"Test confusion matrix.{suffix}", loc="left", fontsize=9)
     fig.colorbar(im, ax=ax, fraction=0.046, pad=0.03, label="count")
     fig.tight_layout()
     fig.savefig(path)
@@ -355,7 +417,9 @@ def fig_confusion(y, p, path, data_note):
 def main():
     global LABELS
     ap = argparse.ArgumentParser(description="Part 4.3 attention visualisation")
-    ap.add_argument("--data-dir", type=str, default=None)
+    ap.add_argument("--prepared-dir", type=str, default=None,
+                    help="Part 2 prepared dataset folder (train/validation/test .npz + normalisation.npz)")
+    ap.add_argument("--data-dir", type=str, default=None, help="folder of raw .wav utterances")
     ap.add_argument("--synthetic", action="store_true", help="use stand-in synthetic hVd data")
     ap.add_argument("--speaker-regex", type=str, default=None)
     ap.add_argument("--out", type=str, default="outputs")
@@ -368,9 +432,9 @@ def main():
     ap.add_argument("--epochs", type=int, default=80)
     ap.add_argument("--patience", type=int, default=12)
     ap.add_argument("--pos-enc", action="store_true", help="add sinusoidal positional encoding")
-    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--seed", type=int, default=30)
     ap.add_argument("--ablation", action="store_true")
-    ap.add_argument("--ablation-seeds", type=int, nargs="+", default=[0, 1, 2])
+    ap.add_argument("--ablation-seeds", type=int, nargs="+", default=[30, 31, 32])
     ap.add_argument("--show", nargs="+", default=["heed", "had", "hoard", "who'd"],
                     help="words whose test utterances are plotted")
     args = ap.parse_args()
@@ -383,38 +447,66 @@ def main():
     def log(*a):
         s = " ".join(str(x) for x in a); print(s); logf.write(s + "\n"); logf.flush()
 
-    if args.synthetic:
-        data_dir = here / "synthetic_hvd"
-        if not data_dir.exists():
-            import subprocess, sys
-            subprocess.run([sys.executable, str(here / "synth_hvd.py"), "--out", str(data_dir)], check=True)
-        args.speaker_regex = args.speaker_regex or r"spk(\d+)"
-        note = "[SYNTHETIC STAND-IN DATA, not coursework results]"
-        prefix = "synthetic_"
-    else:
-        if args.data_dir is None:
-            ap.error("give --data-dir PATH or --synthetic")
-        data_dir = Path(args.data_dir)
+    if args.prepared_dir is not None:
+        prepared_dir = Path(args.prepared_dir)
+        raw, feats, LABELS, split = load_prepared_dataset(prepared_dir)
+        tr, va, te = split
+        is_db = True
         note = ""
         prefix = ""
-    data = load_dataset(data_dir, args.speaker_regex, cache=out / f"{prefix}features_cache.npz")
-    raw, LABELS = data["feats"], np.asarray(data["labels"])
-    split = split_indices(LABELS, data["speakers"], seed=args.seed)
-    tr, va, te = split
-    log(f"data: {len(raw)} utterances from {data_dir}; split train/val/test = "
-        f"{len(tr)}/{len(va)}/{len(te)}; frames per utterance {min(map(len, raw))}-{max(map(len, raw))}")
-    n_spk = len({s for s in data["speakers"] if s is not None})
-    log(f"speakers: {n_spk if n_spk else 'unknown (random split)'}")
-
-    # per-mel-bin standardisation, statistics from the training set only
-    allf = np.concatenate([raw[i] for i in tr])
-    mean, std = allf.mean(0), allf.std(0) + 1e-5
-    feats = standardise(raw, mean, std)
+        feat_desc = "log-mel dB (Part 2 prepared, standardised with train stats)"
+        log(f"data: {len(raw)} utterances from {prepared_dir} (Part 2 speaker-independent splits); "
+            f"train/val/test = {len(tr)}/{len(va)}/{len(te)}; "
+            f"frames per utterance {min(map(len, raw))}-{max(map(len, raw))}")
+    else:
+        is_db = False
+        feat_desc = "natural log power"
+        if args.synthetic:
+            data_dir = here / "synthetic_hvd"
+            if not data_dir.exists():
+                import subprocess, sys
+                subprocess.run([sys.executable, str(here / "synth_hvd.py"), "--out", str(data_dir)], check=True)
+            args.speaker_regex = args.speaker_regex or r"spk(\d+)"
+            note = "[SYNTHETIC STAND-IN DATA, not coursework results]"
+            prefix = "synthetic_"
+        else:
+            if args.data_dir is None:
+                default_prep = here.parent / "data_prep" / "prepared"
+                if (default_prep / "train.npz").exists():
+                    raw, feats, LABELS, split = load_prepared_dataset(default_prep)
+                    tr, va, te = split
+                    is_db = True
+                    note = ""
+                    prefix = ""
+                    feat_desc = "log-mel dB (Part 2 prepared, standardised with train stats)"
+                    log(f"data: {len(raw)} utterances from {default_prep} (Part 2 speaker-independent splits); "
+                        f"train/val/test = {len(tr)}/{len(va)}/{len(te)}; "
+                        f"frames per utterance {min(map(len, raw))}-{max(map(len, raw))}")
+                else:
+                    ap.error("give --prepared-dir PATH, --data-dir PATH, or --synthetic")
+            if not is_db:
+                data_dir = Path(args.data_dir)
+                note = ""
+                prefix = ""
+        if not is_db:
+            data = load_dataset(data_dir, args.speaker_regex, cache=out / f"{prefix}features_cache.npz")
+            raw, LABELS = data["feats"], np.asarray(data["labels"])
+            split = split_indices(LABELS, data["speakers"], seed=args.seed)
+            tr, va, te = split
+            log(f"data: {len(raw)} utterances from {data_dir}; split train/val/test = "
+                f"{len(tr)}/{len(va)}/{len(te)}; frames per utterance {min(map(len, raw))}-{max(map(len, raw))}")
+            n_spk = len({s for s in data["speakers"] if s is not None})
+            log(f"speakers: {n_spk if n_spk else 'unknown (random split)'}")
+            # per-mel-bin standardisation, statistics from the training set only
+            allf = np.concatenate([raw[i] for i in tr])
+            mean, std = allf.mean(0), allf.std(0) + 1e-5
+            feats = standardise(raw, mean, std)
 
     rng = np.random.default_rng(args.seed)
     idx_show = []
     for w in args.show:
-        cand = [i for i in te if WORDS[LABELS[i]] == w]
+        target = w.replace("'", "").lower()
+        cand = [i for i in te if WORDS[LABELS[i]].replace("'", "").lower() == target]
         if cand:
             idx_show.append(int(rng.choice(cand)))
 
@@ -432,24 +524,38 @@ def main():
                 if v == "sa_attnpool" and s == args.seed:
                     continue
                 results.append(train(v, s, feats, LABELS, split, args, log)[2])
-        log("\nablation summary (test accuracy, mean +- std over seeds):")
+        log("\nablation summary (val / test accuracy, mean +- std over seeds):")
         for v in ("ffn_meanpool", "sa_meanpool", "sa_attnpool"):
-            accs = [r["test_acc"] for r in results if r["variant"] == v]
+            vaccs = [r["val_acc"] for r in results if r["variant"] == v]
+            taccs = [r["test_acc"] for r in results if r["variant"] == v]
             p = [r["params"] for r in results if r["variant"] == v][0]
-            log(f"  {v:13s} params {p:6d}  test acc {np.mean(accs):.3f} +- {np.std(accs):.3f}  (n={len(accs)})")
+            log(f"  {v:13s} params {p:6d}  val acc {np.mean(vaccs):.3f} +- {np.std(vaccs):.3f}  "
+                f"test acc {np.mean(taccs):.3f} +- {np.std(taccs):.3f}  (n={len(taccs)})")
 
     fig_curves(hist, out / f"{prefix}fig_B_training_curves.png", note)
     fig_examples(model, raw, feats, idx_show, out / f"{prefix}fig_B_trained_attention_examples.png",
                  f"Trained probe: log-mel, attention-pooling weights, head-averaged self-attention. {note}")
     fig_heads(model, raw, feats, idx_show[0], out / f"{prefix}fig_B_per_head.png", note)
-    E, W, mass = class_profiles(model, raw, feats, te)
+    E, W, mass = class_profiles(model, raw, feats, te, is_db=is_db)
     fig_class_profiles(E, W, out / f"{prefix}fig_B_class_profiles.png", note)
     fig_confusion(LABELS[te], tpred, out / f"{prefix}fig_B_confusion.png", note)
+
+    # Select up to 4 failure cases, preferring distinct true word classes
     wrong = [int(te[k]) for k in np.where(tpred != LABELS[te])[0]]
     pred_of = {int(te[k]): int(tpred[k]) for k in range(len(te))}
     if wrong:
-        fig_examples(model, raw, feats, wrong[:4], out / f"{prefix}fig_B_failure_cases.png",
+        seen, picked = set(), []
+        for idx_w in wrong:
+            lbl = int(LABELS[idx_w])
+            if lbl not in seen:
+                picked.append(idx_w); seen.add(lbl)
+            if len(picked) == 4:
+                break
+        if len(picked) < 4:
+            picked += [idx_w for idx_w in wrong if idx_w not in picked][: 4 - len(picked)]
+        fig_examples(model, raw, feats, picked, out / f"{prefix}fig_B_failure_cases.png",
                      f"Failure cases (misclassified test utterances). {note}", preds=pred_of)
+
     log(f"\nattention mass, test set (mean per utterance):")
     log(f"  speech region (within 30 dB of peak): {mass['mass_speech']:.3f} of the weight "
         f"on {mass['share_speech']:.3f} of the frames")
@@ -458,10 +564,10 @@ def main():
     log(f"  misclassified test utterances: {len(wrong)} / {len(te)}")
 
     meta = dict(
-        note=note or "coursework development data",
+        note=note or "Part 2 prepared speaker-independent hVd dataset (data_prep/prepared)",
         environment=dict(python=platform.python_version(), numpy=np.__version__,
                          torch=torch.__version__, platform=platform.platform()),
-        args=vars(args), features=dict(sr=SR, n_mels=80, win_ms=25, hop_ms=10, log="natural log power"),
+        args=vars(args), features=dict(sr=SR, n_mels=80, win_ms=25, hop_ms=10, log=feat_desc),
         split_sizes=dict(train=len(tr), val=len(va), test=len(te)), results=results,
         attention_mass=mass, n_misclassified=len(wrong), history=hist)
     (out / f"{prefix}metrics.json").write_text(json.dumps(meta, indent=2, default=str))

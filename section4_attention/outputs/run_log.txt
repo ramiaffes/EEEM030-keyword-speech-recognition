@@ -1,25 +1,24 @@
-data: 528 utterances from /home/claude/section4_attention/synthetic_hvd; split train/val/test = 374/88/66; frames per utterance 44-91
-speakers: 24
+data: 451 utterances from ../data_prep/prepared (Part 2 speaker-independent splits); train/val/test = 264/66/121; frames per utterance 29-93
 
 training attention probe(s):
-  sa_attnpool   seed 0: params  26763  best epoch  69  val acc 1.000  test acc 0.985  (23.3 s)
-  ffn_meanpool  seed 0: params   5899  best epoch  80  val acc 0.966  test acc 0.985  (3.2 s)
-  ffn_meanpool  seed 1: params   5899  best epoch  79  val acc 0.966  test acc 0.970  (3.1 s)
-  ffn_meanpool  seed 2: params   5899  best epoch  77  val acc 0.966  test acc 0.985  (3.1 s)
-  sa_meanpool   seed 0: params  22539  best epoch  55  val acc 1.000  test acc 1.000  (15.0 s)
-  sa_meanpool   seed 1: params  22539  best epoch  72  val acc 1.000  test acc 1.000  (20.5 s)
-  sa_meanpool   seed 2: params  22539  best epoch  62  val acc 1.000  test acc 1.000  (18.7 s)
-  sa_attnpool   seed 1: params  26763  best epoch  56  val acc 1.000  test acc 1.000  (17.5 s)
-  sa_attnpool   seed 2: params  26763  best epoch  35  val acc 1.000  test acc 0.985  (13.7 s)
+  sa_attnpool   seed 30: params  26763  best epoch  31  val acc 0.667  test acc 0.397  (18.5 s)
+  ffn_meanpool  seed 30: params   5899  best epoch  54  val acc 0.652  test acc 0.298  (4.5 s)
+  ffn_meanpool  seed 31: params   5899  best epoch  62  val acc 0.621  test acc 0.331  (4.5 s)
+  ffn_meanpool  seed 32: params   5899  best epoch  50  val acc 0.621  test acc 0.289  (2.9 s)
+  sa_meanpool   seed 30: params  22539  best epoch  38  val acc 0.682  test acc 0.413  (19.4 s)
+  sa_meanpool   seed 31: params  22539  best epoch  24  val acc 0.682  test acc 0.413  (14.9 s)
+  sa_meanpool   seed 32: params  22539  best epoch  21  val acc 0.606  test acc 0.421  (13.4 s)
+  sa_attnpool   seed 31: params  26763  best epoch  22  val acc 0.636  test acc 0.322  (14.7 s)
+  sa_attnpool   seed 32: params  26763  best epoch  27  val acc 0.636  test acc 0.421  (16.3 s)
 
-ablation summary (test accuracy, mean +- std over seeds):
-  ffn_meanpool  params   5899  test acc 0.980 +- 0.007  (n=3)
-  sa_meanpool   params  22539  test acc 1.000 +- 0.000  (n=3)
-  sa_attnpool   params  26763  test acc 0.990 +- 0.007  (n=3)
+ablation summary (val / test accuracy, mean +- std over seeds):
+  ffn_meanpool  params   5899  val acc 0.631 +- 0.014  test acc 0.306 +- 0.018  (n=3)
+  sa_meanpool   params  22539  val acc 0.657 +- 0.036  test acc 0.416 +- 0.004  (n=3)
+  sa_attnpool   params  26763  val acc 0.646 +- 0.014  test acc 0.380 +- 0.042  (n=3)
 
 attention mass, test set (mean per utterance):
-  speech region (within 30 dB of peak): 0.960 of the weight on 0.585 of the frames
-  high-energy core (within 10 dB of peak, vowel proxy): 0.625 of the weight on 0.271 of the frames
-  misclassified test utterances: 1 / 66
+  speech region (within 30 dB of peak): 0.789 of the weight on 0.600 of the frames
+  high-energy core (within 10 dB of peak, vowel proxy): 0.553 of the weight on 0.344 of the frames
+  misclassified test utterances: 73 / 121
 
-figures and synthetic_metrics.json written to /home/claude/section4_attention/outputs/
+figures and metrics.json written to outputs/

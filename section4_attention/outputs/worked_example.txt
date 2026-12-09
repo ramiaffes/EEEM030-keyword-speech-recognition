@@ -139,4 +139,4 @@ VERIFICATION 4: autograd gradients of our attention vs finite differences
 
 All checks passed.
 
-Saved /home/claude/section4_attention/outputs/fig_worked_example.png and /home/claude/section4_attention/outputs/worked_example.txt
+Saved outputs/fig_worked_example.png and outputs/worked_example.txt
