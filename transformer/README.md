@@ -12,6 +12,7 @@ Speech Transformer encoder for 11-class isolated-word (`hVd`) classification fro
 - `compare_mlp.py`: matched `TorchFFN` baseline on 160-D pooled features under the same seeds, optimiser, schedule, and normalisation
 - `bench_seqlen.py`: attention MACs and single-thread CPU latency for 0, 1, and 2 stride-2 convolutional layers
 - `ensemble.py`: softmax-probability ensemble across saved seed checkpoints
+- `visualise_embeddings.py`: projects the SpeechTransformer's 64-D pooled embeddings (and Part 3's 128-D FFN penultimate layer from `../ffn_backprop/experiment_outputs/checkpoints/Combined_best.npz`) into 2D PCA and t-SNE (`--seed 30`), saving `runs/embeddings_transformer.png`, `runs/embeddings_ffn_vs_transformer.png`, and `runs/embeddings_summary.json`
 - `runs/`: Stage 1 3-seed ablation outputs (`summary.json` per run; curves, confusion matrices, and attention maps per seed; `.pt` checkpoints excluded from git)
 - `runs10/`: Stage 2 10-seed (seeds `30–39`) VTLP and Mixup ablation outputs (`base`, `vtlp15`, `mixup02`, `vtlp_mixup`; `.pt` checkpoints excluded from git)
 
@@ -42,6 +43,7 @@ python train.py --seeds 30 31 32 33 34 35 36 37 38 39 --vtlp 0.15 --mixup 0.2 --
 python compare_mlp.py
 python bench_seqlen.py
 python ensemble.py runs/main
+python visualise_embeddings.py --seed 30
 ```
 
 ## Verification

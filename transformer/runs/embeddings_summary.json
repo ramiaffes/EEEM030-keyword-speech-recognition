@@ -1,0 +1,17 @@
+{
+  "transformer": {
+    "checkpoint": "runs10/vtlp_mixup/seed30/best.pt",
+    "val_acc": 0.8333333333333334,
+    "test_acc": 0.4628099173553719,
+    "silhouette_val": 0.2289094626903534,
+    "silhouette_test": 0.2342989295721054,
+    "val_to_test_centroid_shift": 6.291928291320801
+  },
+  "ffn_part3": {
+    "val_acc": 0.6363636363636364,
+    "test_acc": 0.2809917355371901,
+    "silhouette_val": -0.04048703610897064,
+    "silhouette_test": 0.06152743101119995,
+    "val_to_test_centroid_shift": 9.9869966506958
+  }
+}
