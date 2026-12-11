@@ -4,7 +4,7 @@ Group 3’s speech recognition coursework uses recordings of 11 isolated words t
 
 ## Setup
 
-Install the shared Python dependencies from the repository root (Python ≥ 3.10):
+Install the shared Python dependencies from the repository root (Python ≥ 3.11):
 
 ```sh
 pip install -r requirements.txt
@@ -93,5 +93,14 @@ cd transformer
 python train.py --seeds 30 31 32 --out runs/main
 python train.py --seeds 30 31 32 33 34 35 36 37 38 39 --out runs10/base
 ```
+
+Key results (validation-selected checkpoints, 121 test clips):
+
+| Model | Seeds | Params | Val. acc. (%) | Test acc. (%) |
+|---|---:|---:|---:|---:|
+| SpeechTransformer (main) | 30–32 | 95,435 | 73.2 ± 5.8 | 48.8 ± 5.5 |
+| SpeechTransformer, no SpecAugment | 30–32 | 95,435 | 70.2 ± 6.3 | 56.7 ± 5.6 |
+| SpeechTransformer, 3-seed ensemble | 30–32 | 3 × 95,435 | 75.8 | 55.4 |
+| Matched TorchFFN baseline (level norm) | 30–32 | 75,531 | 65.7 ± 1.4 | 44.4 ± 3.9 |
 
 Stage 1 3-seed architecture/normalisation ablations are saved in `transformer/runs/` and Stage 2 10-seed (seeds 30-39) VTLP and Mixup ablations are saved in `transformer/runs10/`. See the [Transformer README](transformer/README.md) for the full configuration, commands, and results.
