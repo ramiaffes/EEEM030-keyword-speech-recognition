@@ -2,6 +2,16 @@
 
 Group 3’s speech recognition coursework uses recordings of 11 isolated words to compare a feed-forward network with a Transformer.
 
+## Setup
+
+Install the shared Python dependencies from the repository root (Python ≥ 3.10):
+
+```sh
+pip install -r requirements.txt
+```
+
+Individual folders may also include chapter-specific environment notes or snapshots. Rebuilding features from the raw MP3 archives in `data_prep/` additionally requires the VideoLAN VLC executable.
+
 ## Data preparation
 
 The [data preparation folder](data_prep/) contains the feature extraction and validation scripts, the prepared model inputs and an editable chapter draft. The [data preparation guide](data_prep/README.md) explains how to load the arrays and reproduce them from the two module archives.
@@ -68,7 +78,7 @@ cd section4_attention
 pip install -r requirements.txt
 python worked_example.py
 python sqrt_dk_experiment.py
-python attention_visualisation.py
+python attention_visualisation.py --ablation
 ```
 
 The attention probe uses the speaker-independent splits in `data_prep/prepared` (264 train / 66 validation / 121 test) and saves all figures and `metrics.json` to `section4_attention/outputs/`.

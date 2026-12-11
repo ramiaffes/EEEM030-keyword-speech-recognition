@@ -46,6 +46,9 @@ python ensemble.py runs/main
 python visualise_embeddings.py --seed 30
 ```
 
+
+> **Note:** Model checkpoints (`*.pt`) are excluded via `.gitignore`. Run `train.py --seeds 30 31 32 --out runs/main` before `ensemble.py runs/main`, and `train.py --seeds 30 --vtlp 0.15 --mixup 0.2 --out runs10/vtlp_mixup` (or pass `--ckpt`) before `visualise_embeddings.py`.
+
 ## Verification
 Numerical equivalence between `CustomMHA` and `TorchMHA` (`nn.MultiheadAttention`) was verified under copied weights (`max |diff| < 1e-5` on valid frames, `0.0` attention weight on padded keys, identical parameter count of 95,435, and finite gradients across all parameters).
 
